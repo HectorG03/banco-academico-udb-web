@@ -39,6 +39,7 @@ public class FiltroSeguridad implements Filter {
         boolean esRutaPublica = uri.equals("/")
                 || uri.equals("/index.html")
                 || uri.equals("/login.jsp")
+                || uri.equals("/activar_cuenta.jsp")
                 || uri.equals("/LoginServlet")
                 || uri.startsWith("/css/")
                 || uri.startsWith("/js/")

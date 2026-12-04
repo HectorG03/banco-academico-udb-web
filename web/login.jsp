@@ -26,6 +26,8 @@
                 <div class="alert alert-error">Debe iniciar sesión para acceder al sistema.</div>
             <% } else if ("logout".equals(paramMsg)) { %>
                 <div class="alert alert-info">Sesión cerrada correctamente.</div>
+            <% } else if ("activado".equals(paramMsg)) { %>
+                <div class="alert alert-success">¡Banca en Línea activada con éxito! Ya puede iniciar sesión con su usuario y contraseña.</div>
             <% } %>
 
             <form action="${pageContext.request.contextPath}/LoginServlet" method="POST">
@@ -46,6 +48,13 @@
                     Iniciar Sesión
                 </button>
             </form>
+
+            <div style="text-align: center; margin-top: 14px;">
+                <a href="${pageContext.request.contextPath}/activar_cuenta.jsp"
+                   style="color: #2563eb; text-decoration: none; font-size: 0.9rem; font-weight: 600;">
+                    ¿Eres cliente del banco y aún no tienes usuario? Activa tu Banca en Línea
+                </a>
+            </div>
 
             <div class="demo-box">
                 <strong>Credenciales de prueba (Roles):</strong><br>
