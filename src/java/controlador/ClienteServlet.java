@@ -38,12 +38,13 @@ public class ClienteServlet extends HttpServlet {
             }
 
             if (cuentaSeleccionada != null && !cuentaSeleccionada.isEmpty()) {
-                boolean esMia = misCuentas.stream().anyMatch(c -> c.getNumeroCuenta().equals(cuentaSeleccionada));
+                final String cuentaObjetivo = cuentaSeleccionada;
+                boolean esMia = misCuentas.stream().anyMatch(c -> c.getNumeroCuenta().equals(cuentaObjetivo));
                 if (!esMia) {
                     throw new BancoException("No tiene autorización para consultar esa cuenta.");
                 }
-                request.setAttribute("cuentaActual", cuentaSeleccionada);
-                request.setAttribute("movimientosCuenta", transaccionServicio.listarHistorialPorCuenta(cuentaSeleccionada));
+                request.setAttribute("cuentaActual", cuentaObjetivo);
+                request.setAttribute("movimientosCuenta", transaccionServicio.listarHistorialPorCuenta(cuentaObjetivo));
             }
         } catch (BancoException ex) {
             request.setAttribute("error", ex.getMessage());

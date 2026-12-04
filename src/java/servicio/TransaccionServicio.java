@@ -187,7 +187,7 @@ public class TransaccionServicio {
 
     // TRANSFERENCIA
     public Movimiento realizarTransferencia(String numeroCuentaOrigen, String numeroCuentaDestino, BigDecimal monto, String descripcion)
-            throws BancoException, SQLException {
+            throws BancoException {
 
         try {
             validarMonto(monto);
