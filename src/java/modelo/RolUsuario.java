@@ -1,6 +1,6 @@
 package modelo;
 
-public class RolUsuario {
+public enum RolUsuario {
     ADMINISTRADOR,
     CAJERO,
     CLIENTE   
