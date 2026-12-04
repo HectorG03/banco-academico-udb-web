@@ -1,0 +1,172 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@page import="java.util.List"%>
+<%@page import="modelo.Movimiento"%>
+<%@page import="modelo.Usuario"%>
+<%@page import="modelo.RolUsuario"%>
+<%
+    Usuario usuario = (Usuario) session.getAttribute("usuarioLogueado");
+    String ctx = request.getContextPath();
+    List<Movimiento> historial = (List<Movimiento>) request.getAttribute("historial");
+    Movimiento puntual = (Movimiento) request.getAttribute("movimientoPuntual");
+    String cuentaFiltro = (String) request.getAttribute("cuentaFiltro");
+%>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Ventanilla y Transacciones - Cajero</title>
+    <link rel="stylesheet" href="<%= ctx %>/css/estilos.css">
+    <script>
+        function actualizarCampos() {
+            var tipo = document.getElementById("tipoOperacion").value;
+            var grpOrigen = document.getElementById("grpOrigen");
+            var grpDestino = document.getElementById("grpDestino");
+
+            if (tipo === "DEPOSITO") {
+                grpOrigen.style.display = "none";
+                grpDestino.style.display = "flex";
+            } else if (tipo === "RETIRO") {
+                grpOrigen.style.display = "flex";
+                grpDestino.style.display = "none";
+            } else {
+                grpOrigen.style.display = "flex";
+                grpDestino.style.display = "flex";
+            }
+        }
+    </script>
+</head>
+<body onload="actualizarCampos()">
+    <nav class="navbar">
+        <div class="brand">Banco Académico UDB</div>
+        <div class="nav-links">
+            <a href="<%= ctx %>/DashboardServlet">Inicio</a>
+            <% if (usuario.getRol() == RolUsuario.ADMINISTRADOR) { %>
+                <a href="<%= ctx %>/AdminServlet?seccion=clientes">Clientes</a>
+                <a href="<%= ctx %>/AdminServlet?seccion=cuentas">Cuentas</a>
+                <a href="<%= ctx %>/AdminServlet?seccion=reportes">Reportes</a>
+            <% } %>
+            <a href="<%= ctx %>/CajeroServlet" class="active">Ventanilla</a>
+            <span class="user-badge"><%= usuario.getNombreMostrar() %> (<%= usuario.getRol() %>)</span>
+            <a href="<%= ctx %>/LoginServlet?accion=logout" class="btn-logout">Salir</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Operaciones en Ventanilla</h1>
+            <p>Depósitos, Retiros, Transferencias y Consulta de Movimientos</p>
+        </div>
+
+        <% if (request.getAttribute("error") != null) { %>
+            <div class="alert alert-error"><%= request.getAttribute("error") %></div>
+        <% } %>
+        <% if (request.getAttribute("exito") != null) { %>
+            <div class="alert alert-success"><%= request.getAttribute("exito") %></div>
+        <% } %>
+
+        <div class="card">
+            <h2>Ejecutar Transacción</h2>
+            <form action="<%= ctx %>/CajeroServlet" method="POST">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Tipo de Operación</label>
+                        <select id="tipoOperacion" name="tipoOperacion" onchange="actualizarCampos()">
+                            <option value="DEPOSITO">DEPÓSITO</option>
+                            <option value="RETIRO">RETIRO</option>
+                            <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="grpOrigen">
+                        <label>Cuenta Origen (12 dígitos)</label>
+                        <input type="text" name="cuentaOrigen" maxlength="12" placeholder="100000000001">
+                    </div>
+                    <div class="form-group" id="grpDestino">
+                        <label>Cuenta Destino (12 dígitos)</label>
+                        <input type="text" name="cuentaDestino" maxlength="12" placeholder="100000000002">
+                    </div>
+                    <div class="form-group">
+                        <label>Monto ($ - Máx. 2 decimales)</label>
+                        <input type="text" name="monto" required placeholder="100.00">
+                    </div>
+                    <div class="form-group">
+                        <label>Descripción / Concepto</label>
+                        <input type="text" name="descripcion" placeholder="Opcional">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success" style="margin-top: 8px;">Procesar Operación</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Consultas Rápidas de Auditoría</h2>
+            <div class="form-grid">
+                <form action="<%= ctx %>/CajeroServlet" method="GET" style="display: flex; gap: 8px; align-items: end;">
+                    <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                        <label>Buscar Comprobante por ID</label>
+                        <input type="number" name="idBuscar" min="1" required placeholder="Ej. 1">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Buscar ID</button>
+                </form>
+
+                <form action="<%= ctx %>/CajeroServlet" method="GET" style="display: flex; gap: 8px; align-items: end;">
+                    <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                        <label>Filtrar Historial por Cuenta</label>
+                        <input type="text" name="cuentaFiltro" maxlength="12"
+                               value="<%= cuentaFiltro != null ? cuentaFiltro : "" %>"
+                               placeholder="100000000001">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Filtrar</button>
+                    <a href="<%= ctx %>/CajeroServlet" class="btn btn-secondary">Ver Todo</a>
+                </form>
+            </div>
+
+            <% if (puntual != null) { %>
+                <div class="alert alert-info" style="margin-top: 16px; margin-bottom: 0;">
+                    <strong>Comprobante #<%= puntual.getIdMovimiento() %></strong> |
+                    Tipo: <%= puntual.getTipoMovimiento() %> |
+                    Monto: $<%= puntual.getMonto() %> |
+                    Origen: <%= puntual.getNumeroCuentaOrigen() != null ? puntual.getNumeroCuentaOrigen() : "N/A" %> |
+                    Destino: <%= puntual.getNumeroCuentaDestino() != null ? puntual.getNumeroCuentaDestino() : "N/A" %> |
+                    Fecha: <%= puntual.getFechaHora().toString().replace("T", " ") %>
+                </div>
+            <% } %>
+        </div>
+
+        <div class="card">
+            <h2>Historial de Movimientos</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Tipo</th>
+                            <th>Cuenta Origen</th>
+                            <th>Cuenta Destino</th>
+                            <th class="text-right">Monto</th>
+                            <th>Fecha y Hora</th>
+                            <th>Descripción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (historial != null && !historial.isEmpty()) {
+                            for (Movimiento m : historial) { %>
+                            <tr>
+                                <td><%= m.getIdMovimiento() %></td>
+                                <td><strong><%= m.getTipoMovimiento() %></strong></td>
+                                <td><%= m.getNumeroCuentaOrigen() != null ? m.getNumeroCuentaOrigen() : "-" %></td>
+                                <td><%= m.getNumeroCuentaDestino() != null ? m.getNumeroCuentaDestino() : "-" %></td>
+                                <td class="text-right">$<%= m.getMonto() %></td>
+                                <td><%= m.getFechaHora().toString().replace("T", " ") %></td>
+                                <td><%= m.getDescripcion() != null ? m.getDescripcion() : "" %></td>
+                            </tr>
+                        <%  }
+                           } else { %>
+                            <tr><td colspan="7">No se encontraron movimientos.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
