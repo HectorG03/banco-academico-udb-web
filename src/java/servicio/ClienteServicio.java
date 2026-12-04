@@ -1,6 +1,7 @@
 package servicio;
 
 import dao.ClienteDAO;
+import dao.UsuarioDAO;
 import excepciones.BancoException;
 import java.sql.SQLException;
 import java.util.List;
@@ -60,36 +61,46 @@ public class ClienteServicio {
     
     // registrar nuevo cliente
     public String registrar(Cliente cliente) throws BancoException {
-        
         try {
-        String errorValidacion = validar(cliente);
-        if(errorValidacion != null){
-            logger.warn("Registro de cliente rechazado: {}", errorValidacion);
-            return errorValidacion;
-        }
-        
-        // por defecto asignamos ACTIVO
-        if (cliente.getEstado() == null) {
-            cliente.setEstado(EstadoCliente.ACTIVO);
-        }
-        
-        // verificar dui no repetido
-        
-        if(clienteDAO.buscarPorDui(cliente.getDui()) != null){
-            logger.warn("Registro de cliente rechazado: DUI duplicado ({}).", cliente.getDui());
-            return "El número de DUI ya se encuentra registrado en el sistema.";
-        }
-        
-        // correo no repetido
-        if (clienteDAO.buscarPorCorreo(cliente.getCorreo()) != null) {
-            logger.warn("Registro de cliente rechazado: correo duplicado ({}).", cliente.getCorreo());
-            return "El correo electrónico ya se encuentra registrado por otro cliente.";
-        }
-        
-        clienteDAO.insertar(cliente);
-        logger.info("Cliente registrado exitosamente | DUI: {} | Nombre: {}", cliente.getDui(), cliente.getNombre());
-        return null;
-    }catch (SQLException ex) {
+            String errorValidacion = validar(cliente);
+            if (errorValidacion != null) {
+                logger.warn("Registro de cliente rechazado: {}", errorValidacion);
+                return errorValidacion;
+            }
+
+            // por defecto asignamos ACTIVO
+            if (cliente.getEstado() == null) {
+                cliente.setEstado(EstadoCliente.ACTIVO);
+            }
+
+            // verificar dui no repetido
+            if (clienteDAO.buscarPorDui(cliente.getDui()) != null) {
+                logger.warn("Registro de cliente rechazado: DUI duplicado ({}).", cliente.getDui());
+                return "El número de DUI ya se encuentra registrado en el sistema.";
+            }
+
+            // correo no repetido
+            if (clienteDAO.buscarPorCorreo(cliente.getCorreo()) != null) {
+                logger.warn("Registro de cliente rechazado: correo duplicado ({}).", cliente.getCorreo());
+                return "El correo electrónico ya se encuentra registrado por otro cliente.";
+            }
+
+            clienteDAO.insertar(cliente);
+
+            // Crear usuario web automático para el nuevo cliente
+            UsuarioDAO usuarioDAO = new UsuarioDAO();
+            String baseUsername = cliente.getCorreo().split("@")[0].toLowerCase().replaceAll("[^a-z0-9._]", "");
+            String usernameFinal = usuarioDAO.existeUsername(baseUsername)
+                    ? baseUsername + cliente.getCodigoCliente()
+                    : baseUsername;
+
+            usuarioDAO.crearUsuarioCliente(usernameFinal, "cliente123", cliente.getNombre(), cliente.getCodigoCliente());
+
+            logger.info("Cliente y usuario web registrados | DUI: {} | Nombre: {} | Usuario: {} | Clave: cliente123",
+                    cliente.getDui(), cliente.getNombre(), usernameFinal);
+            return null;
+
+        } catch (SQLException ex) {
             logger.error("Error SQL o de conexión con la BD al registrar cliente: {}", ex.getMessage(), ex);
             throw new BancoException("Error de conexión con la base de datos al registrar el cliente.");
         }

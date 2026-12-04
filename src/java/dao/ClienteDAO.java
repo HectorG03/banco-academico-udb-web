@@ -11,20 +11,23 @@ import modelo.EstadoCliente;
 
 public class ClienteDAO {
     
-    public void insertar(Cliente p) throws SQLException {
-        String sql = "INSERT INTO clientes (dui, nombre, telefono, correo, direccion, estado) "
-            + "VALUES (?, ?, ?, ?, ?, ?)";
-        
-        try (Connection con = ConexionBD.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, p.getDui());
-            ps.setString(2, p.getNombre());
-            ps.setString(3, p.getTelefono());
-            ps.setString(4, p.getCorreo());
-            ps.setString(5, p.getDireccion());
-            ps.setString(6, p.getEstado().name());
-            
+    public void insertar(Cliente cliente) throws SQLException {
+        String sql = "INSERT INTO clientes (dui, nombre, telefono, correo, direccion, estado) VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection con = ConexionBD.getConexion(); PreparedStatement ps = con.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setString(1, cliente.getDui());
+            ps.setString(2, cliente.getNombre());
+            ps.setString(3, cliente.getTelefono());
+            ps.setString(4, cliente.getCorreo());
+            ps.setString(5, cliente.getDireccion());
+            ps.setString(6, cliente.getEstado().name());
             ps.executeUpdate();
+
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    cliente.setCodigoCliente(rs.getInt(1));
+                }
+            }
         }
     }
     

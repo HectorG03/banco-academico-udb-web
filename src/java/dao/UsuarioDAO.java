@@ -36,4 +36,26 @@ public class UsuarioDAO {
         }
         return usuario;
     }
+    // crea usuarios
+    public void crearUsuarioCliente(String username, String password, String nombreMostrar, int codigoCliente) throws SQLException {
+        String sql = "INSERT INTO usuarios (username, password, nombre_mostrar, rol, estado, codigo_cliente) "
+                + "VALUES (?, ?, ?, 'CLIENTE', 'ACTIVO', ?)";
+        try (Connection con = ConexionBD.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, username);
+            ps.setString(2, password);
+            ps.setString(3, nombreMostrar);
+            ps.setInt(4, codigoCliente);
+            ps.executeUpdate();
+        }
+    }
+
+    public boolean existeUsername(String username) throws SQLException {
+        String sql = "SELECT 1 FROM usuarios WHERE username = ?";
+        try (Connection con = ConexionBD.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, username);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
 }
