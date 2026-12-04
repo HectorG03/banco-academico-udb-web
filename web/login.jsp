@@ -49,19 +49,11 @@
                 </button>
             </form>
 
-            <div style="text-align: center; margin-top: 14px;">
+            <div style="text-align: center; margin-top: 16px;">
                 <a href="${pageContext.request.contextPath}/activar_cuenta.jsp"
                    style="color: #2563eb; text-decoration: none; font-size: 0.9rem; font-weight: 600;">
                     ¿Eres cliente del banco y aún no tienes usuario? Activa tu Banca en Línea
                 </a>
-            </div>
-
-            <div class="demo-box">
-                <strong>Credenciales de prueba (Roles):</strong><br>
-                • <strong>Admin:</strong> admin / admin123<br>
-                • <strong>Cajero:</strong> cajero / cajero123<br>
-                • <strong>Cliente 1:</strong> juan.perez / cliente123<br>
-                • <strong>Cliente 2:</strong> maria.lopez / cliente123
             </div>
         </div>
     </div>
