@@ -1,5 +1,7 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@page import="java.time.format.DateTimeFormatter"%>
 <%@page import="java.util.List"%>
+<%@page import="java.util.Locale"%>
 <%@page import="modelo.Cliente"%>
 <%@page import="modelo.Cuenta"%>
 <%@page import="modelo.Usuario"%>
@@ -10,6 +12,7 @@
     Cliente seleccionado = (Cliente) request.getAttribute("clienteSeleccionado");
     List<Cuenta> cuentasCliente = (List<Cuenta>) request.getAttribute("cuentasCliente");
     String numeroGenerado = (String) request.getAttribute("numeroGenerado");
+    DateTimeFormatter fmtFecha = DateTimeFormatter.ofPattern("dd MMM yyyy", new Locale("es", "ES"));
 %>
 <!DOCTYPE html>
 <html lang="es">
@@ -20,14 +23,18 @@
 </head>
 <body>
     <nav class="navbar">
-        <div class="brand">Banco Académico UDB</div>
+        <div class="brand"><span class="brand-dot"></span>Banco Académico UDB</div>
         <div class="nav-links">
-            <a href="<%= ctx %>/DashboardServlet">Inicio</a>
-            <a href="<%= ctx %>/AdminServlet?seccion=clientes">Clientes</a>
-            <a href="<%= ctx %>/AdminServlet?seccion=cuentas" class="active">Cuentas</a>
-            <a href="<%= ctx %>/AdminServlet?seccion=reportes">Reportes</a>
-            <a href="<%= ctx %>/CajeroServlet">Ventanilla</a>
-            <span class="user-badge"><%= usuario.getNombreMostrar() %> (ADMIN)</span>
+            <a href="<%= ctx %>/DashboardServlet" class="nav-item">Inicio</a>
+            <a href="<%= ctx %>/AdminServlet?seccion=clientes" class="nav-item">Clientes</a>
+            <a href="<%= ctx %>/AdminServlet?seccion=cuentas" class="nav-item active">Cuentas</a>
+            <a href="<%= ctx %>/AdminServlet?seccion=reportes" class="nav-item">Reportes</a>
+            <a href="<%= ctx %>/CajeroServlet" class="nav-item">Ventanilla</a>
+            <span class="nav-divider"></span>
+            <div class="user-profile">
+                <span class="user-name"><%= usuario.getNombreMostrar() %></span>
+                <span class="user-role">Administrador</span>
+            </div>
             <a href="<%= ctx %>/LoginServlet?accion=logout" class="btn-logout">Salir</a>
         </div>
     </nav>
@@ -35,7 +42,7 @@
     <div class="container">
         <div class="page-header">
             <h1>Gestión de Cuentas Bancarias</h1>
-            <p>Apertura de cuentas (solo clientes Activos) y control de estados</p>
+            <p>Apertura de cuentas y control de estados operativos</p>
         </div>
 
         <% if (request.getAttribute("error") != null) { %>
@@ -58,7 +65,7 @@
                                 boolean isSel = (seleccionado != null && seleccionado.getCodigoCliente() == c.getCodigoCliente());
                         %>
                             <option value="<%= c.getCodigoCliente() %>" <%= isSel ? "selected" : "" %>>
-                                <%= c.getNombre() %> (DUI: <%= c.getDui() %>) - [<%= c.getEstado() %>]
+                                <%= c.getNombre() %> (DUI: <%= c.getDui() %>) - <%= c.getEstado() %>
                             </option>
                         <%  }
                            } %>
@@ -70,7 +77,7 @@
 
         <% if (seleccionado != null) { %>
             <div class="card">
-                <h2>2. Abrir Nueva Cuenta para <%= seleccionado.getNombre() %> (Estado: <%= seleccionado.getEstado() %>)</h2>
+                <h2>2. Abrir Nueva Cuenta para <%= seleccionado.getNombre() %></h2>
                 <form action="<%= ctx %>/AdminServlet" method="POST">
                     <input type="hidden" name="accion" value="crearCuenta">
                     <input type="hidden" name="codigoCliente" value="<%= seleccionado.getCodigoCliente() %>">
@@ -78,14 +85,14 @@
                     <div class="form-grid">
                         <div class="form-group">
                             <label>Número de Cuenta (Automático 12 dígitos)</label>
-                            <input type="text" name="numeroCuenta" readonly value="<%= numeroGenerado != null ? numeroGenerado : "" %>">
+                            <input type="text" class="mono" name="numeroCuenta" readonly value="<%= numeroGenerado != null ? numeroGenerado : "" %>">
                         </div>
                         <div class="form-group">
                             <label>Tipo de Cuenta</label>
                             <select name="tipoCuenta" required>
-                                <option value="AHORRO">AHORRO</option>
-                                <option value="CORRIENTE">CORRIENTE</option>
-                                <option value="PLAZO_FIJO">PLAZO FIJO</option>
+                                <option value="AHORRO">Ahorro</option>
+                                <option value="CORRIENTE">Corriente</option>
+                                <option value="PLAZO_FIJO">Plazo Fijo</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -116,26 +123,27 @@
                             <% if (cuentasCliente != null && !cuentasCliente.isEmpty()) {
                                 for (Cuenta cta : cuentasCliente) {
                                     String badge = "badge-activa";
-                                    if (cta.getEstado().name().equals("BLOQUEADA")) badge = "badge-bloqueada";
-                                    else if (cta.getEstado().name().equals("INACTIVA")) badge = "badge-inactiva";
+                                    String estTxt = "Activa";
+                                    if (cta.getEstado().name().equals("BLOQUEADA")) { badge = "badge-bloqueada"; estTxt = "Bloqueada"; }
+                                    else if (cta.getEstado().name().equals("INACTIVA")) { badge = "badge-inactiva"; estTxt = "Inactiva"; }
                             %>
                                 <tr>
-                                    <td><strong><%= cta.getNumeroCuenta() %></strong></td>
-                                    <td><%= cta.getTipoCuenta() %></td>
-                                    <td class="text-right">$<%= cta.getSaldo() %></td>
-                                    <td><span class="badge <%= badge %>"><%= cta.getEstado() %></span></td>
-                                    <td><%= cta.getFechaApertura() %></td>
+                                    <td class="mono"><strong><%= cta.getNumeroCuenta() %></strong></td>
+                                    <td><%= cta.getTipoCuenta().name().replace("_", " ") %></td>
+                                    <td class="text-right mono"><strong>$<%= cta.getSaldo() %></strong></td>
+                                    <td><span class="badge <%= badge %>"><%= estTxt %></span></td>
+                                    <td class="text-muted"><%= cta.getFechaApertura().format(fmtFecha) %></td>
                                     <td>
                                         <form action="<%= ctx %>/AdminServlet" method="POST" style="display: flex; gap: 6px;">
                                             <input type="hidden" name="accion" value="cambiarEstadoCuenta">
                                             <input type="hidden" name="codigoCliente" value="<%= seleccionado.getCodigoCliente() %>">
                                             <input type="hidden" name="numeroCuenta" value="<%= cta.getNumeroCuenta() %>">
-                                            <select name="nuevoEstado" style="padding: 4px 8px; border-radius: 5px; border: 1px solid #cbd5e1;">
-                                                <option value="ACTIVA" <%= cta.getEstado().name().equals("ACTIVA") ? "selected" : "" %>>ACTIVA</option>
-                                                <option value="INACTIVA" <%= cta.getEstado().name().equals("INACTIVA") ? "selected" : "" %>>INACTIVA</option>
-                                                <option value="BLOQUEADA" <%= cta.getEstado().name().equals("BLOQUEADA") ? "selected" : "" %>>BLOQUEADA</option>
+                                            <select name="nuevoEstado" style="padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.84rem;">
+                                                <option value="ACTIVA" <%= cta.getEstado().name().equals("ACTIVA") ? "selected" : "" %>>Activa</option>
+                                                <option value="INACTIVA" <%= cta.getEstado().name().equals("INACTIVA") ? "selected" : "" %>>Inactiva</option>
+                                                <option value="BLOQUEADA" <%= cta.getEstado().name().equals("BLOQUEADA") ? "selected" : "" %>>Bloqueada</option>
                                             </select>
-                                            <button type="submit" class="btn btn-warning btn-sm">Aplicar</button>
+                                            <button type="submit" class="btn btn-secondary btn-sm">Aplicar</button>
                                         </form>
                                     </td>
                                 </tr>

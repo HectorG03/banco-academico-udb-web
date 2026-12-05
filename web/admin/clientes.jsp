@@ -16,7 +16,7 @@
     <script>
         function cargarEdicion(codigo, dui, nombre, telefono, correo, direccion, estado) {
             document.getElementById("accionForm").value = "actualizarCliente";
-            document.getElementById("tituloForm").innerText = "Actualizar Cliente (Código #" + codigo + ")";
+            document.getElementById("tituloForm").innerText = "Actualizar Cliente (#" + codigo + ")";
             document.getElementById("codigoCliente").value = codigo;
             document.getElementById("dui").value = dui;
             document.getElementById("nombre").value = nombre;
@@ -41,14 +41,18 @@
 </head>
 <body>
     <nav class="navbar">
-        <div class="brand">Banco Académico UDB</div>
+        <div class="brand"><span class="brand-dot"></span>Banco Académico UDB</div>
         <div class="nav-links">
-            <a href="<%= ctx %>/DashboardServlet">Inicio</a>
-            <a href="<%= ctx %>/AdminServlet?seccion=clientes" class="active">Clientes</a>
-            <a href="<%= ctx %>/AdminServlet?seccion=cuentas">Cuentas</a>
-            <a href="<%= ctx %>/AdminServlet?seccion=reportes">Reportes</a>
-            <a href="<%= ctx %>/CajeroServlet">Ventanilla</a>
-            <span class="user-badge"><%= usuario.getNombreMostrar() %> (ADMIN)</span>
+            <a href="<%= ctx %>/DashboardServlet" class="nav-item">Inicio</a>
+            <a href="<%= ctx %>/AdminServlet?seccion=clientes" class="nav-item active">Clientes</a>
+            <a href="<%= ctx %>/AdminServlet?seccion=cuentas" class="nav-item">Cuentas</a>
+            <a href="<%= ctx %>/AdminServlet?seccion=reportes" class="nav-item">Reportes</a>
+            <a href="<%= ctx %>/CajeroServlet" class="nav-item">Ventanilla</a>
+            <span class="nav-divider"></span>
+            <div class="user-profile">
+                <span class="user-name"><%= usuario.getNombreMostrar() %></span>
+                <span class="user-role">Administrador</span>
+            </div>
             <a href="<%= ctx %>/LoginServlet?accion=logout" class="btn-logout">Salir</a>
         </div>
     </nav>
@@ -96,9 +100,9 @@
                     <div class="form-group" id="grupoEstado" style="display: none;">
                         <label>Estado del Cliente</label>
                         <select id="estado" name="estado">
-                            <option value="ACTIVO">ACTIVO</option>
-                            <option value="INACTIVO">INACTIVO</option>
-                            <option value="BLOQUEADO">BLOQUEADO</option>
+                            <option value="ACTIVO">Activo</option>
+                            <option value="INACTIVO">Inactivo</option>
+                            <option value="BLOQUEADO">Bloqueado</option>
                         </select>
                     </div>
                 </div>
@@ -130,19 +134,20 @@
                         <% if (listaClientes != null && !listaClientes.isEmpty()) {
                             for (Cliente c : listaClientes) {
                                 String badge = "badge-activa";
-                                if (c.getEstado().name().equals("BLOQUEADO")) badge = "badge-bloqueada";
-                                else if (c.getEstado().name().equals("INACTIVO")) badge = "badge-inactiva";
+                                String estTxt = "Activo";
+                                if (c.getEstado().name().equals("BLOQUEADO")) { badge = "badge-bloqueada"; estTxt = "Bloqueado"; }
+                                else if (c.getEstado().name().equals("INACTIVO")) { badge = "badge-inactiva"; estTxt = "Inactivo"; }
                         %>
                             <tr>
-                                <td><%= c.getCodigoCliente() %></td>
-                                <td><%= c.getDui() %></td>
+                                <td class="mono">#<%= c.getCodigoCliente() %></td>
+                                <td class="mono"><%= c.getDui() %></td>
                                 <td><strong><%= c.getNombre() %></strong></td>
-                                <td><%= c.getTelefono() %></td>
+                                <td class="mono"><%= c.getTelefono() %></td>
                                 <td><%= c.getCorreo() %></td>
                                 <td><%= c.getDireccion() %></td>
-                                <td><span class="badge <%= badge %>"><%= c.getEstado() %></span></td>
+                                <td><span class="badge <%= badge %>"><%= estTxt %></span></td>
                                 <td style="display: flex; gap: 6px;">
-                                    <button type="button" class="btn btn-warning btn-sm"
+                                    <button type="button" class="btn btn-secondary btn-sm"
                                             onclick="cargarEdicion('<%= c.getCodigoCliente() %>', '<%= c.getDui() %>', '<%= c.getNombre().replace("'", "\\'") %>', '<%= c.getTelefono() %>', '<%= c.getCorreo() %>', '<%= c.getDireccion().replace("'", "\\'") %>', '<%= c.getEstado() %>')">
                                         Editar
                                     </button>

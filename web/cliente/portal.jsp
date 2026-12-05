@@ -1,7 +1,10 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@page import="java.time.format.DateTimeFormatter"%>
 <%@page import="java.util.List"%>
+<%@page import="java.util.Locale"%>
 <%@page import="modelo.Cuenta"%>
 <%@page import="modelo.Movimiento"%>
+<%@page import="modelo.TipoMovimiento"%>
 <%@page import="modelo.Usuario"%>
 <%
     Usuario usuario = (Usuario) session.getAttribute("usuarioLogueado");
@@ -9,6 +12,7 @@
     List<Cuenta> misCuentas = (List<Cuenta>) request.getAttribute("misCuentas");
     String cuentaActual = (String) request.getAttribute("cuentaActual");
     List<Movimiento> movimientos = (List<Movimiento>) request.getAttribute("movimientosCuenta");
+    DateTimeFormatter fmtFechaHora = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", new Locale("es", "ES"));
 %>
 <!DOCTYPE html>
 <html lang="es">
@@ -19,11 +23,15 @@
 </head>
 <body>
     <nav class="navbar">
-        <div class="brand">Banco Académico UDB</div>
+        <div class="brand"><span class="brand-dot"></span>Banco Académico UDB</div>
         <div class="nav-links">
-            <a href="<%= ctx %>/DashboardServlet">Inicio</a>
-            <a href="<%= ctx %>/ClienteServlet" class="active">Mis Cuentas y Transferencias</a>
-            <span class="user-badge"><%= usuario.getNombreMostrar() %> (CLIENTE)</span>
+            <a href="<%= ctx %>/DashboardServlet" class="nav-item">Inicio</a>
+            <a href="<%= ctx %>/ClienteServlet" class="nav-item active">Mis Cuentas y Transferencias</a>
+            <span class="nav-divider"></span>
+            <div class="user-profile">
+                <span class="user-name"><%= usuario.getNombreMostrar() %></span>
+                <span class="user-role">Cliente</span>
+            </div>
             <a href="<%= ctx %>/LoginServlet?accion=logout" class="btn-logout">Salir</a>
         </div>
     </nav>
@@ -52,7 +60,7 @@
                                 for (Cuenta c : misCuentas) { %>
                                 <option value="<%= c.getNumeroCuenta() %>"
                                     <%= c.getNumeroCuenta().equals(cuentaActual) ? "selected" : "" %>>
-                                    <%= c.getNumeroCuenta() %> (<%= c.getTipoCuenta() %>) - Saldo: $<%= c.getSaldo() %> [<%= c.getEstado() %>]
+                                    <%= c.getNumeroCuenta() %> (<%= c.getTipoCuenta().name().replace("_", " ") %>) — Saldo: $<%= c.getSaldo() %>
                                 </option>
                             <%  }
                                } %>
@@ -60,7 +68,7 @@
                     </div>
                     <div class="form-group">
                         <label>Cuenta Destino (12 dígitos)</label>
-                        <input type="text" name="cuentaDestino" required maxlength="12" placeholder="100000000002">
+                        <input type="text" class="mono" name="cuentaDestino" required maxlength="12" placeholder="100000000002">
                     </div>
                     <div class="form-group">
                         <label>Monto a Transferir ($)</label>
@@ -85,7 +93,7 @@
                             for (Cuenta c : misCuentas) { %>
                             <option value="<%= c.getNumeroCuenta() %>"
                                 <%= c.getNumeroCuenta().equals(cuentaActual) ? "selected" : "" %>>
-                                <%= c.getNumeroCuenta() %> - <%= c.getTipoCuenta() %> ($<%= c.getSaldo() %>)
+                                <%= c.getNumeroCuenta() %> — <%= c.getTipoCuenta().name().replace("_", " ") %> ($<%= c.getSaldo() %>)
                             </option>
                         <%  }
                            } %>
@@ -109,14 +117,24 @@
                     </thead>
                     <tbody>
                         <% if (movimientos != null && !movimientos.isEmpty()) {
-                            for (Movimiento m : movimientos) { %>
+                            for (Movimiento m : movimientos) {
+                                String tipoBadge = "badge-transferencia";
+                                String tipoLabel = "Transferencia";
+                                if (m.getTipoMovimiento() == TipoMovimiento.DEPOSITO) {
+                                    tipoBadge = "badge-deposito";
+                                    tipoLabel = "Depósito";
+                                } else if (m.getTipoMovimiento() == TipoMovimiento.RETIRO) {
+                                    tipoBadge = "badge-retiro";
+                                    tipoLabel = "Retiro";
+                                }
+                        %>
                             <tr>
-                                <td><%= m.getIdMovimiento() %></td>
-                                <td><strong><%= m.getTipoMovimiento() %></strong></td>
-                                <td><%= m.getNumeroCuentaOrigen() != null ? m.getNumeroCuentaOrigen() : "-" %></td>
-                                <td><%= m.getNumeroCuentaDestino() != null ? m.getNumeroCuentaDestino() : "-" %></td>
-                                <td class="text-right">$<%= m.getMonto() %></td>
-                                <td><%= m.getFechaHora().toString().replace("T", " ") %></td>
+                                <td class="mono">#<%= m.getIdMovimiento() %></td>
+                                <td><span class="badge <%= tipoBadge %>"><%= tipoLabel %></span></td>
+                                <td class="mono"><%= m.getNumeroCuentaOrigen() != null ? m.getNumeroCuentaOrigen() : "-" %></td>
+                                <td class="mono"><%= m.getNumeroCuentaDestino() != null ? m.getNumeroCuentaDestino() : "-" %></td>
+                                <td class="text-right mono"><strong>$<%= m.getMonto() %></strong></td>
+                                <td class="text-muted"><%= m.getFechaHora().format(fmtFechaHora) %></td>
                                 <td><%= m.getDescripcion() != null ? m.getDescripcion() : "" %></td>
                             </tr>
                         <%  }

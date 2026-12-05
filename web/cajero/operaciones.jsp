@@ -1,6 +1,9 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@page import="java.time.format.DateTimeFormatter"%>
 <%@page import="java.util.List"%>
+<%@page import="java.util.Locale"%>
 <%@page import="modelo.Movimiento"%>
+<%@page import="modelo.TipoMovimiento"%>
 <%@page import="modelo.Usuario"%>
 <%@page import="modelo.RolUsuario"%>
 <%
@@ -9,6 +12,8 @@
     List<Movimiento> historial = (List<Movimiento>) request.getAttribute("historial");
     Movimiento puntual = (Movimiento) request.getAttribute("movimientoPuntual");
     String cuentaFiltro = (String) request.getAttribute("cuentaFiltro");
+    String rolLegible = (usuario.getRol() == RolUsuario.ADMINISTRADOR) ? "Administrador" : "Cajero";
+    DateTimeFormatter fmtFechaHora = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", new Locale("es", "ES"));
 %>
 <!DOCTYPE html>
 <html lang="es">
@@ -37,16 +42,20 @@
 </head>
 <body onload="actualizarCampos()">
     <nav class="navbar">
-        <div class="brand">Banco Académico UDB</div>
+        <div class="brand"><span class="brand-dot"></span>Banco Académico UDB</div>
         <div class="nav-links">
-            <a href="<%= ctx %>/DashboardServlet">Inicio</a>
+            <a href="<%= ctx %>/DashboardServlet" class="nav-item">Inicio</a>
             <% if (usuario.getRol() == RolUsuario.ADMINISTRADOR) { %>
-                <a href="<%= ctx %>/AdminServlet?seccion=clientes">Clientes</a>
-                <a href="<%= ctx %>/AdminServlet?seccion=cuentas">Cuentas</a>
-                <a href="<%= ctx %>/AdminServlet?seccion=reportes">Reportes</a>
+                <a href="<%= ctx %>/AdminServlet?seccion=clientes" class="nav-item">Clientes</a>
+                <a href="<%= ctx %>/AdminServlet?seccion=cuentas" class="nav-item">Cuentas</a>
+                <a href="<%= ctx %>/AdminServlet?seccion=reportes" class="nav-item">Reportes</a>
             <% } %>
-            <a href="<%= ctx %>/CajeroServlet" class="active">Ventanilla</a>
-            <span class="user-badge"><%= usuario.getNombreMostrar() %> (<%= usuario.getRol() %>)</span>
+            <a href="<%= ctx %>/CajeroServlet" class="nav-item active">Ventanilla</a>
+            <span class="nav-divider"></span>
+            <div class="user-profile">
+                <span class="user-name"><%= usuario.getNombreMostrar() %></span>
+                <span class="user-role"><%= rolLegible %></span>
+            </div>
             <a href="<%= ctx %>/LoginServlet?accion=logout" class="btn-logout">Salir</a>
         </div>
     </nav>
@@ -54,7 +63,7 @@
     <div class="container">
         <div class="page-header">
             <h1>Operaciones en Ventanilla</h1>
-            <p>Depósitos, Retiros, Transferencias y Consulta de Movimientos</p>
+            <p>Depósitos, retiros, transferencias y consulta de comprobantes</p>
         </div>
 
         <% if (request.getAttribute("error") != null) { %>
@@ -71,18 +80,18 @@
                     <div class="form-group">
                         <label>Tipo de Operación</label>
                         <select id="tipoOperacion" name="tipoOperacion" onchange="actualizarCampos()">
-                            <option value="DEPOSITO">DEPÓSITO</option>
-                            <option value="RETIRO">RETIRO</option>
-                            <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+                            <option value="DEPOSITO">Depósito</option>
+                            <option value="RETIRO">Retiro</option>
+                            <option value="TRANSFERENCIA">Transferencia</option>
                         </select>
                     </div>
                     <div class="form-group" id="grpOrigen">
                         <label>Cuenta Origen (12 dígitos)</label>
-                        <input type="text" name="cuentaOrigen" maxlength="12" placeholder="100000000001">
+                        <input type="text" class="mono" name="cuentaOrigen" maxlength="12" placeholder="100000000001">
                     </div>
                     <div class="form-group" id="grpDestino">
                         <label>Cuenta Destino (12 dígitos)</label>
-                        <input type="text" name="cuentaDestino" maxlength="12" placeholder="100000000002">
+                        <input type="text" class="mono" name="cuentaDestino" maxlength="12" placeholder="100000000002">
                     </div>
                     <div class="form-group">
                         <label>Monto ($ - Máx. 2 decimales)</label>
@@ -111,7 +120,7 @@
                 <form action="<%= ctx %>/CajeroServlet" method="GET" style="display: flex; gap: 8px; align-items: end;">
                     <div class="form-group" style="flex: 1; margin-bottom: 0;">
                         <label>Filtrar Historial por Cuenta</label>
-                        <input type="text" name="cuentaFiltro" maxlength="12"
+                        <input type="text" class="mono" name="cuentaFiltro" maxlength="12"
                                value="<%= cuentaFiltro != null ? cuentaFiltro : "" %>"
                                placeholder="100000000001">
                     </div>
@@ -122,12 +131,12 @@
 
             <% if (puntual != null) { %>
                 <div class="alert alert-info" style="margin-top: 16px; margin-bottom: 0;">
-                    <strong>Comprobante #<%= puntual.getIdMovimiento() %></strong> |
-                    Tipo: <%= puntual.getTipoMovimiento() %> |
-                    Monto: $<%= puntual.getMonto() %> |
-                    Origen: <%= puntual.getNumeroCuentaOrigen() != null ? puntual.getNumeroCuentaOrigen() : "N/A" %> |
-                    Destino: <%= puntual.getNumeroCuentaDestino() != null ? puntual.getNumeroCuentaDestino() : "N/A" %> |
-                    Fecha: <%= puntual.getFechaHora().toString().replace("T", " ") %>
+                    <strong>Comprobante #<%= puntual.getIdMovimiento() %></strong> &nbsp;·&nbsp;
+                    Tipo: <%= puntual.getTipoMovimiento() %> &nbsp;·&nbsp;
+                    Monto: <span class="mono">$<%= puntual.getMonto() %></span> &nbsp;·&nbsp;
+                    Origen: <span class="mono"><%= puntual.getNumeroCuentaOrigen() != null ? puntual.getNumeroCuentaOrigen() : "N/A" %></span> &nbsp;·&nbsp;
+                    Destino: <span class="mono"><%= puntual.getNumeroCuentaDestino() != null ? puntual.getNumeroCuentaDestino() : "N/A" %></span> &nbsp;·&nbsp;
+                    Fecha: <%= puntual.getFechaHora().format(fmtFechaHora) %>
                 </div>
             <% } %>
         </div>
@@ -149,14 +158,24 @@
                     </thead>
                     <tbody>
                         <% if (historial != null && !historial.isEmpty()) {
-                            for (Movimiento m : historial) { %>
+                            for (Movimiento m : historial) {
+                                String tipoBadge = "badge-transferencia";
+                                String tipoLabel = "Transferencia";
+                                if (m.getTipoMovimiento() == TipoMovimiento.DEPOSITO) {
+                                    tipoBadge = "badge-deposito";
+                                    tipoLabel = "Depósito";
+                                } else if (m.getTipoMovimiento() == TipoMovimiento.RETIRO) {
+                                    tipoBadge = "badge-retiro";
+                                    tipoLabel = "Retiro";
+                                }
+                        %>
                             <tr>
-                                <td><%= m.getIdMovimiento() %></td>
-                                <td><strong><%= m.getTipoMovimiento() %></strong></td>
-                                <td><%= m.getNumeroCuentaOrigen() != null ? m.getNumeroCuentaOrigen() : "-" %></td>
-                                <td><%= m.getNumeroCuentaDestino() != null ? m.getNumeroCuentaDestino() : "-" %></td>
-                                <td class="text-right">$<%= m.getMonto() %></td>
-                                <td><%= m.getFechaHora().toString().replace("T", " ") %></td>
+                                <td class="mono">#<%= m.getIdMovimiento() %></td>
+                                <td><span class="badge <%= tipoBadge %>"><%= tipoLabel %></span></td>
+                                <td class="mono"><%= m.getNumeroCuentaOrigen() != null ? m.getNumeroCuentaOrigen() : "-" %></td>
+                                <td class="mono"><%= m.getNumeroCuentaDestino() != null ? m.getNumeroCuentaDestino() : "-" %></td>
+                                <td class="text-right mono"><strong>$<%= m.getMonto() %></strong></td>
+                                <td class="text-muted"><%= m.getFechaHora().format(fmtFechaHora) %></td>
                                 <td><%= m.getDescripcion() != null ? m.getDescripcion() : "" %></td>
                             </tr>
                         <%  }

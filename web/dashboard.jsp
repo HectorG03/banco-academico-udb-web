@@ -1,15 +1,21 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@page import="java.math.BigDecimal"%>
+<%@page import="java.time.format.DateTimeFormatter"%>
 <%@page import="java.util.List"%>
+<%@page import="java.util.Locale"%>
 <%@page import="modelo.Usuario"%>
 <%@page import="modelo.RolUsuario"%>
 <%@page import="modelo.Cliente"%>
 <%@page import="modelo.Cuenta"%>
 <%@page import="modelo.Movimiento"%>
+<%@page import="modelo.TipoMovimiento"%>
 <%
     Usuario usuario = (Usuario) session.getAttribute("usuarioLogueado");
     RolUsuario rol = usuario.getRol();
     String ctx = request.getContextPath();
+    String rolLegible = (rol == RolUsuario.ADMINISTRADOR) ? "Administrador" : (rol == RolUsuario.CAJERO ? "Cajero" : "Cliente");
+    DateTimeFormatter fmtFechaHora = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", new Locale("es", "ES"));
+    DateTimeFormatter fmtFecha = DateTimeFormatter.ofPattern("dd MMM yyyy", new Locale("es", "ES"));
 %>
 <!DOCTYPE html>
 <html lang="es">
@@ -20,20 +26,24 @@
 </head>
 <body>
     <nav class="navbar">
-        <div class="brand">Banco Académico UDB</div>
+        <div class="brand"><span class="brand-dot"></span>Banco Académico UDB</div>
         <div class="nav-links">
-            <a href="<%= ctx %>/DashboardServlet" class="active">Inicio</a>
+            <a href="<%= ctx %>/DashboardServlet" class="nav-item active">Inicio</a>
             <% if (rol == RolUsuario.ADMINISTRADOR) { %>
-                <a href="<%= ctx %>/AdminServlet?seccion=clientes">Clientes</a>
-                <a href="<%= ctx %>/AdminServlet?seccion=cuentas">Cuentas</a>
-                <a href="<%= ctx %>/AdminServlet?seccion=reportes">Reportes</a>
-                <a href="<%= ctx %>/CajeroServlet">Ventanilla</a>
+                <a href="<%= ctx %>/AdminServlet?seccion=clientes" class="nav-item">Clientes</a>
+                <a href="<%= ctx %>/AdminServlet?seccion=cuentas" class="nav-item">Cuentas</a>
+                <a href="<%= ctx %>/AdminServlet?seccion=reportes" class="nav-item">Reportes</a>
+                <a href="<%= ctx %>/CajeroServlet" class="nav-item">Ventanilla</a>
             <% } else if (rol == RolUsuario.CAJERO) { %>
-                <a href="<%= ctx %>/CajeroServlet">Ventanilla (Operaciones)</a>
+                <a href="<%= ctx %>/CajeroServlet" class="nav-item">Ventanilla</a>
             <% } else if (rol == RolUsuario.CLIENTE) { %>
-                <a href="<%= ctx %>/ClienteServlet">Mis Cuentas y Transferencias</a>
+                <a href="<%= ctx %>/ClienteServlet" class="nav-item">Mis Cuentas y Transferencias</a>
             <% } %>
-            <span class="user-badge"><%= usuario.getNombreMostrar() %> (<%= rol %>)</span>
+            <span class="nav-divider"></span>
+            <div class="user-profile">
+                <span class="user-name"><%= usuario.getNombreMostrar() %></span>
+                <span class="user-role"><%= rolLegible %></span>
+            </div>
             <a href="<%= ctx %>/LoginServlet?accion=logout" class="btn-logout">Salir</a>
         </div>
     </nav>
@@ -41,7 +51,7 @@
     <div class="container">
         <div class="page-header">
             <h1>Bienvenido, <%= usuario.getNombreMostrar() %></h1>
-            <p>Rol activo: <strong><%= rol %></strong></p>
+            <p><%= (rol == RolUsuario.CLIENTE) ? "Resumen de tus cuentas y disponibilidad actual" : "Resumen operativo del día" %></p>
         </div>
 
         <% if (request.getAttribute("error") != null) { %>
@@ -57,27 +67,27 @@
         %>
             <div class="kpi-grid">
                 <div class="kpi-card">
-                    <div class="kpi-title">Clientes Registrados</div>
+                    <div class="kpi-title">Clientes registrados</div>
                     <div class="kpi-value"><%= totalClientes != null ? totalClientes : 0 %></div>
                 </div>
-                <div class="kpi-card green">
-                    <div class="kpi-title">Cuentas Activas</div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Cuentas activas</div>
                     <div class="kpi-value"><%= totalActivas != null ? totalActivas : 0 %></div>
                 </div>
-                <div class="kpi-card red">
-                    <div class="kpi-title">Cuentas Bloqueadas</div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Cuentas bloqueadas</div>
                     <div class="kpi-value"><%= totalBloqueadas != null ? totalBloqueadas : 0 %></div>
                 </div>
-                <div class="kpi-card green">
-                    <div class="kpi-title">Total Depositado</div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Total depositado</div>
                     <div class="kpi-value">$<%= totales != null ? totales[0] : "0.00" %></div>
                 </div>
-                <div class="kpi-card amber">
-                    <div class="kpi-title">Total Retirado</div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Total retirado</div>
                     <div class="kpi-value">$<%= totales != null ? totales[1] : "0.00" %></div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Total Transferido</div>
+                    <div class="kpi-title">Total transferido</div>
                     <div class="kpi-value">$<%= totales != null ? totales[2] : "0.00" %></div>
                 </div>
             </div>
@@ -102,14 +112,23 @@
                                 int limite = Math.min(ultimos.size(), 8);
                                 for (int i = 0; i < limite; i++) {
                                     Movimiento m = ultimos.get(i);
+                                    String tipoBadge = "badge-transferencia";
+                                    String tipoLabel = "Transferencia";
+                                    if (m.getTipoMovimiento() == TipoMovimiento.DEPOSITO) {
+                                        tipoBadge = "badge-deposito";
+                                        tipoLabel = "Depósito";
+                                    } else if (m.getTipoMovimiento() == TipoMovimiento.RETIRO) {
+                                        tipoBadge = "badge-retiro";
+                                        tipoLabel = "Retiro";
+                                    }
                             %>
                                 <tr>
-                                    <td><%= m.getIdMovimiento() %></td>
-                                    <td><strong><%= m.getTipoMovimiento() %></strong></td>
-                                    <td><%= m.getNumeroCuentaOrigen() != null ? m.getNumeroCuentaOrigen() : "-" %></td>
-                                    <td><%= m.getNumeroCuentaDestino() != null ? m.getNumeroCuentaDestino() : "-" %></td>
-                                    <td class="text-right">$<%= m.getMonto() %></td>
-                                    <td><%= m.getFechaHora().toString().replace("T", " ") %></td>
+                                    <td class="mono">#<%= m.getIdMovimiento() %></td>
+                                    <td><span class="badge <%= tipoBadge %>"><%= tipoLabel %></span></td>
+                                    <td class="mono"><%= m.getNumeroCuentaOrigen() != null ? m.getNumeroCuentaOrigen() : "-" %></td>
+                                    <td class="mono"><%= m.getNumeroCuentaDestino() != null ? m.getNumeroCuentaDestino() : "-" %></td>
+                                    <td class="text-right mono"><strong>$<%= m.getMonto() %></strong></td>
+                                    <td class="text-muted"><%= m.getFechaHora().format(fmtFechaHora) %></td>
                                     <td><%= m.getDescripcion() != null ? m.getDescripcion() : "" %></td>
                                 </tr>
                             <%  }
@@ -128,8 +147,11 @@
             <% if (perfil != null) { %>
                 <div class="card">
                     <h2>Información del Titular</h2>
-                    <p><strong>Nombre:</strong> <%= perfil.getNombre() %> | <strong>DUI:</strong> <%= perfil.getDui() %> |
-                       <strong>Correo:</strong> <%= perfil.getCorreo() %> | <strong>Estado:</strong> <%= perfil.getEstado() %></p>
+                    <p style="font-size: 0.92rem; color: #334155;">
+                        <strong>Nombre:</strong> <%= perfil.getNombre() %> &nbsp;·&nbsp;
+                        <strong>DUI:</strong> <span class="mono"><%= perfil.getDui() %></span> &nbsp;·&nbsp;
+                        <strong>Correo:</strong> <%= perfil.getCorreo() %>
+                    </p>
                 </div>
             <% } %>
 
@@ -151,18 +173,19 @@
                             <% if (misCuentas != null && !misCuentas.isEmpty()) {
                                 for (Cuenta c : misCuentas) {
                                     String badge = "badge-activa";
-                                    if (c.getEstado().name().equals("BLOQUEADA")) badge = "badge-bloqueada";
-                                    else if (c.getEstado().name().equals("INACTIVA")) badge = "badge-inactiva";
+                                    String estadoTxt = "Activa";
+                                    if (c.getEstado().name().equals("BLOQUEADA")) { badge = "badge-bloqueada"; estadoTxt = "Bloqueada"; }
+                                    else if (c.getEstado().name().equals("INACTIVA")) { badge = "badge-inactiva"; estadoTxt = "Inactiva"; }
                             %>
                                 <tr>
-                                    <td><strong><%= c.getNumeroCuenta() %></strong></td>
-                                    <td><%= c.getTipoCuenta() %></td>
-                                    <td class="text-right"><strong>$<%= c.getSaldo() %></strong></td>
-                                    <td><span class="badge <%= badge %>"><%= c.getEstado() %></span></td>
-                                    <td><%= c.getFechaApertura() %></td>
+                                    <td class="mono"><strong><%= c.getNumeroCuenta() %></strong></td>
+                                    <td><%= c.getTipoCuenta().name().replace("_", " ") %></td>
+                                    <td class="text-right mono"><strong>$<%= c.getSaldo() %></strong></td>
+                                    <td><span class="badge <%= badge %>"><%= estadoTxt %></span></td>
+                                    <td class="text-muted"><%= c.getFechaApertura().format(fmtFecha) %></td>
                                     <td>
                                         <a href="<%= ctx %>/ClienteServlet?cuenta=<%= c.getNumeroCuenta() %>" class="btn btn-primary btn-sm">
-                                            Ver Movimientos / Transferir
+                                            Movimientos / Transferir
                                         </a>
                                     </td>
                                 </tr>
